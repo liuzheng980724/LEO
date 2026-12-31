@@ -1,0 +1,176 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "Tan-transparent.png"
+    }
+  },
+  "2": {
+    "class_type": "LEOTanViews",
+    "inputs": {
+      "image": [
+        "1",
+        0
+      ],
+      "mask": [
+        "1",
+        1
+      ]
+    }
+  },
+  "54": {
+    "class_type": "ImageOnlyCheckpointLoader",
+    "inputs": {
+      "ckpt_name": "hunyuan3d-dit-v2-mv-turbo_fp16.safetensors"
+    }
+  },
+  "70": {
+    "class_type": "ModelSamplingAuraFlow",
+    "inputs": {
+      "shift": 1.0,
+      "model": [
+        "54",
+        0
+      ]
+    }
+  },
+  "51": {
+    "class_type": "CLIPVisionEncode",
+    "inputs": {
+      "crop": "none",
+      "clip_vision": [
+        "54",
+        1
+      ],
+      "image": [
+        "2",
+        0
+      ]
+    }
+  },
+  "86": {
+    "class_type": "CLIPVisionEncode",
+    "inputs": {
+      "crop": "none",
+      "clip_vision": [
+        "54",
+        1
+      ],
+      "image": [
+        "2",
+        1
+      ]
+    }
+  },
+  "81": {
+    "class_type": "CLIPVisionEncode",
+    "inputs": {
+      "crop": "none",
+      "clip_vision": [
+        "54",
+        1
+      ],
+      "image": [
+        "2",
+        2
+      ]
+    }
+  },
+  "65": {
+    "class_type": "Hunyuan3Dv2ConditioningMultiView",
+    "inputs": {
+      "front": [
+        "51",
+        0
+      ],
+      "left": [
+        "86",
+        0
+      ],
+      "back": [
+        "81",
+        0
+      ]
+    }
+  },
+  "66": {
+    "class_type": "EmptyLatentHunyuan3Dv2",
+    "inputs": {
+      "resolution": 2048,
+      "batch_size": 1
+    }
+  },
+  "78": {
+    "class_type": "FluxGuidance",
+    "inputs": {
+      "guidance": 3.5,
+      "conditioning": [
+        "65",
+        0
+      ]
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 240731,
+      "steps": 8,
+      "cfg": 4.0,
+      "sampler_name": "euler",
+      "scheduler": "normal",
+      "denoise": 1.0,
+      "model": [
+        "70",
+        0
+      ],
+      "positive": [
+        "78",
+        0
+      ],
+      "negative": [
+        "65",
+        1
+      ],
+      "latent_image": [
+        "66",
+        0
+      ]
+    }
+  },
+  "61": {
+    "class_type": "VAEDecodeHunyuan3D",
+    "inputs": {
+      "num_chunks": 6000,
+      "octree_resolution": 144,
+      "samples": [
+        "3",
+        0
+      ],
+      "vae": [
+        "54",
+        2
+      ]
+    }
+  },
+  "83": {
+    "class_type": "VoxelToMesh",
+    "inputs": {
+      "algorithm": "surface net",
+      "threshold": 0.6,
+      "voxel": [
+        "61",
+        0
+      ]
+    }
+  },
+  "67": {
+    "class_type": "SaveGLB",
+    "inputs": {
+      "filename_prefix": "Tan-Hunyuan",
+      "mesh": [
+        "83",
+        0
+      ]
+    }
+  }
+}

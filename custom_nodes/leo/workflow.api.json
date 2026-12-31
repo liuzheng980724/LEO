@@ -1,0 +1,52 @@
+{
+  "1": {
+    "class_type": "LEOListen",
+    "inputs": {
+      "question": "你好，请介绍一下自己。",
+      "wav": ""
+    }
+  },
+  "2": {
+    "class_type": "LEOSearch",
+    "inputs": {
+      "query": [
+        "1",
+        0
+      ],
+      "online": false
+    }
+  },
+  "3": {
+    "class_type": "LEOAnswer",
+    "inputs": {
+      "question": [
+        "1",
+        0
+      ],
+      "sources": [
+        "2",
+        0
+      ],
+      "model": "gemma4:26b",
+      "persona": "俏皮、自信，先给实用建议，再轻轻调侃一句。",
+      "history": "[]"
+    }
+  },
+  "4": {
+    "class_type": "LEOPerform",
+    "inputs": {
+      "script": [
+        "3",
+        0
+      ],
+      "speaker": "轻柔",
+      "speed": 1.0
+    }
+  },
+  "5": {
+    "class_type": "Preview3D",
+    "inputs": {
+      "model_file": "Tan-fitted.glb"
+    }
+  }
+}

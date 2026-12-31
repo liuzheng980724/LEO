@@ -1,0 +1,56 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>尾鳥たん · 三维对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#253e36;background:#f7f6f0;font:15px system-ui}main{max-width:1050px;margin:auto;padding:3vh 3vw}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}h1{font-size:21px}small,footer{color:#5f746b}
+section{display:flex;background:#e4eee6;border-radius:22px;overflow:hidden;margin:14px 0}figure{width:50%;margin:0;position:relative}
+canvas{width:100%;height:66vh;display:block;cursor:grab;touch-action:none}figcaption{position:absolute;left:14px;top:12px;font-weight:600;font-size:12px;background:#fff9;border-radius:14px;padding:6px 12px;pointer-events:none}
+button{cursor:pointer;color:#254338;background:white;border:1px solid #dde7de;border-radius:18px;padding:8px 17px;font:inherit}button[aria-pressed=true]{background:#245e4b;color:white}footer{font-size:13px}
+</style>
+<main><header><h1>尾鳥たん　<small>三视图对照</small></h1><nav><button data-a="0">正面</button><button data-a="90">侧面</button><button data-a="180">背面</button><button id="zoom">头部特写</button><button id="mat">白模</button></nav></header>
+<section><figure><figcaption>参考图</figcaption><canvas id="ref"></canvas></figure><figure><figcaption>三维模型</figcaption><canvas id="model"></canvas></figure></section>
+<footer><span>拖动右侧旋转模型，点击视角按钮复位</span><span id="degree"></span></footer></main>
+<script id="asset" type="application/octet-stream">__MODEL__</script>
+<script type="module">
+const lib=URL.createObjectURL(new Blob([Uint8Array.from(atob('__THREE__'),c=>c.charCodeAt(0))],{type:'text/javascript'}))
+const T=await import(lib)
+const $=s=>document.querySelector(s),m=$('#model'),r=$('#ref'),image=new Image()
+image.src='data:image/png;base64,__REFERENCE__'
+await image.decode()
+const glb=Uint8Array.from(atob($('#asset').textContent),c=>c.charCodeAt(0)),size=new DataView(glb.buffer).getUint32(12,true)
+const g=JSON.parse(new TextDecoder().decode(glb.subarray(20,20+size)))
+const bytes=i=>{let v=g.bufferViews[i],o=28+size+v.byteOffset;return glb.subarray(o,o+v.byteLength)}
+const tex=await new T.TextureLoader().loadAsync(URL.createObjectURL(new Blob([bytes(g.images[0].bufferView)],{type:'image/png'})))
+tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
+const renderer=new T.WebGLRenderer({canvas:m,alpha:true,antialias:true})
+const cam=new T.OrthographicCamera(-1,1,1,-1,.01,20),scene=new T.Scene(),group=new T.Group()
+const material=new T.MeshBasicMaterial({map:tex}),clay=new T.MeshStandardMaterial({color:0xece7df,roughness:.89})
+const light=new T.DirectionalLight(0xffffff,2.4);light.position.set(-4,6,4)
+scene.add(group,light,new T.HemisphereLight(0xfffefe,0xc3d6cf,1.6))
+for(let mesh of g.meshes){
+ let p=mesh.primitives[0],geom=new T.BufferGeometry()
+ function attr(i,n){let b=bytes(g.accessors[i].bufferView);return new T.BufferAttribute(new (n===1?Uint32Array:Float32Array)(b.buffer,b.byteOffset,b.length/4),n)}
+ for(let [key,k,n] of [['POSITION','position',3],['NORMAL','normal',3],['TEXCOORD_0','uv',2]])geom.setAttribute(k,attr(p.attributes[key],n))
+ geom.setIndex(attr(p.indices,1));group.add(new T.Mesh(geom,material))
+}
+let angle=0,base=0,zoom=false,white=false,drag
+function render(){
+ let w=m.clientWidth,h=m.clientHeight,f=zoom?252:1024,v=Math.max(f,(zoom?225:422)*h/w),u=v*w/h,y=zoom?142:504
+ renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h,false)
+ Object.assign(cam,{left:-u/1200,right:u/1200,top:v/1200,bottom:-v/1200});cam.position.set(0,(982-y)/600,5);cam.updateProjectionMatrix()
+ group.rotation.y=angle*Math.PI/180;renderer.render(scene,cam)
+ r.width=w*2;r.height=h*2
+ const ctx=r.getContext('2d'),x=[351,757,1186][base/90]
+ ctx.setTransform(r.width/u,0,0,r.height/v,r.width/2,r.height/2)
+ ctx.beginPath();ctx.rect(-208,-512,416,1080);ctx.clip();ctx.drawImage(image,-x,-y)
+ for(let b of document.querySelectorAll('[data-a]'))b.setAttribute('aria-pressed',Number(b.dataset.a)===angle)
+ $('#degree').textContent=Math.round((angle%360+360)%360)+'°'
+}
+for(let b of document.querySelectorAll('[data-a]'))b.onclick=()=>{base=angle=+b.dataset.a;render()}
+$('#zoom').onclick=e=>{zoom=!zoom;e.target.textContent=zoom?'全身':'头部特写';render()}
+$('#mat').onclick=e=>{white=!white;e.target.textContent=white?'贴图':'白模';group.children.forEach(c=>c.material=white?clay:material);render()}
+m.onpointerdown=e=>{drag=[e.clientX,angle];m.setPointerCapture(e.pointerId)}
+m.onpointermove=e=>{if(drag){angle=drag[1]+(e.clientX-drag[0])*.7;group.rotation.y=angle*Math.PI/180;renderer.render(scene,cam);$('#degree').textContent=Math.round((angle%360+360)%360)+'°'}}
+m.onlostpointercapture=()=>{drag=null;render()}
+new ResizeObserver(render).observe(m);render()
+</script></html>

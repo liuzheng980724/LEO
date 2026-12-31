@@ -1,0 +1,167 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>LEO · 学生会值班室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f9f6ec;color:#233f43;font:16px/1.6 system-ui,sans-serif}
+main{max-width:1020px;margin:auto;padding:3vh 4vw}header,footer,form,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+b{letter-spacing:.12em}header b{font:900 25px Georgia}small,footer,summary{font-size:13px}
+section{margin:20px 0;background:#e3e5ce;border-radius:26px;position:relative;overflow:hidden}
+.room{position:relative;isolation:isolate;overflow:hidden}
+.room:before{content:'';position:absolute;inset:-3px;background:var(--classroom) var(--crop,50%) 56%/cover no-repeat;filter:blur(1px) saturate(.91);z-index:-2}
+.room:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#fff6d90a,#fff7e012 60%,#60402221);z-index:-1}
+.room.full:before{background-position-y:100%}
+.room.full canvas{filter:drop-shadow(1px 2px 2px #49302242)}
+.room.full .shadow{position:absolute;bottom:2.5%;height:3%;width:min(30%,11vh);left:var(--foot,50%);transform:translateX(-50%);background:radial-gradient(ellipse,#3426195e,transparent 72%)}
+#loading{padding:4px 9px;background:#fffdf5dd;border-radius:10px;z-index:1}
+canvas{display:block;position:relative;width:100%;height:clamp(340px,55vh,640px);touch-action:none;cursor:grab}
+.views{position:absolute;top:14px;right:12px;display:grid;gap:6px}.views button{font-size:13px;padding:6px 10px;border-radius:10px;background:#fffef3de;color:#245044}
+article{position:relative;background:#fffdf5ed;margin:0;padding:16px 24px;border-radius:0;min-height:128px;box-shadow:0 5px 18px #73422a1a}
+article b{color:#13776c}#answer{font-size:18px;margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}#heard{color:#647370}
+input,button,select{font:inherit;padding:12px 16px;border:none;border-radius:14px;color:inherit;background:white}
+input[type=text]{min-width:0;flex:1;border:1px solid #dedcd1}button{background:#175d56;color:white;cursor:pointer;white-space:nowrap}button:disabled{opacity:.5}
+#mic{background:#ffbe75;color:#452e20}footer{margin-top:14px;flex-wrap:wrap}details{margin-top:14px}summary{cursor:pointer}details input{width:100%;margin-top:10px}a{color:#14625c;margin-right:10px}
+#status:before{content:'● ';color:#22a080}#head{transform-origin:200px 238px}#eyes{transform-origin:200px 183px}
+@media(max-width:560px){form{gap:5px}input,button{padding:11px 9px}main{padding:14px}article{padding:12px 15px}#answer{font-size:16px}}
+</style><script type="importmap">{"imports":{"three":"/leo/three.mjs","/utils/BufferGeometryUtils.js":"/leo/geometry.mjs"}}</script><script type="module" src="/leo/view.mjs?v=room3"></script>
+<main><header><b>LEO <small> / 学生会值班室</small></b><small id="status">正在连接</small></header>
+<section>
+<div class="room" data-aisle=".695" style="--classroom:url('/view?filename=LEO-classroom-spring.png&amp;type=input')"><div class="shadow"></div>
+<small id="loading" role="status" style="position:absolute;left:14px;top:14px">正在加载三维模型…</small><canvas aria-label="尾鳥たん三维角色，拖动旋转"></canvas>
+<div class="views"><button data-view="0">正面</button><button data-view="90">侧面</button><button data-view="180">背面</button><button data-view="zoom">全身</button></div>
+</div>
+<article><nav><b>尾鳥たん</b><small id="heard"></small></nav><p id="answer" aria-live="polite">学生会宣传担当，尾鳥たん！设备又闹脾气了？给我看看吧。</p><small id="links"></small></article>
+</section>
+<form><button type="button" id="mic">录音</button><input type="text" id="question" maxlength="1500" placeholder="问尾鳥たん一个问题…" autocomplete="off"><button id="send">发送 ↑</button></form>
+<footer><label><input id="online" type="checkbox"> 联网检索（发送问题）</label><label><input id="voice" type="checkbox" checked> 朗读</label><a href="/leo/Tan-fitted.glb?v=stripes" download="Tan-fitted.glb">下载 GLB</a><a href="/" target="_blank">ComfyUI ↗</a></footer>
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px">
+<label>声音 <select id="speaker"><option>轻柔</option><option>清亮</option><option>系统原声</option></select></label>
+<label style="display:flex;align-items:center;gap:6px">语速 <input style="accent-color:#175d56;width:110px;padding:0" type="range" id="speed" min=".8" max="1.2" step=".05" value="1"><output id="rate"></output></label>
+<button id="demo">试听</button></div>
+<details><summary>背景、角色偏好与本地模型</summary><label>教室背景　<select id="classroom"><option value="spring">春日樱花</option><option value="summer">夏日窗光</option></select></label><input type="text" id="persona" maxlength="500" value="俏皮、自信，先给实用建议，再轻轻调侃一句。" aria-label="角色偏好"><select id="model"><option>gemma4:26b</option><option>gpt-oss:20b</option></select></details>
+</main><script>
+const el=id=>document.getElementById(id), state=s=>el('status').textContent=s
+let ctx,source,meter,recording,template,busy=false,until=0,motion='',turns=[]
+const samples=new Uint8Array(512)
+fetch('/leo/graph',{cache:'no-cache'}).then(r=>r.json()).then(g=>{template=g;state('值班中')}).catch(()=>state('工作流未加载'))
+function frame(t){
+ const live=t<until, s=t/1000
+ let open=0
+ if(live && meter){
+   meter.getByteTimeDomainData(samples)
+   open=Math.min(1,Math.max(...samples.map(x=>Math.abs(x-128)))/40)
+ }else if(live)open=.5+.45*Math.sin(22*s)
+ const smile=live&&motion==='smile'&&s%3<1.1
+ const tilt=busy?-7:live&&motion==='tilt'?8:2*Math.sin(s*1.6)
+
+ window.drawTan?.(open,smile||s%4<.12,tilt*.01745,(live&&motion==='nod'?.14*Math.sin(s*7):.015*Math.sin(s*2)),s)
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+async function audioStart(){
+ ctx??=new AudioContext()
+ await ctx.resume()
+ source?.stop();meter=null;until=0
+}
+for(const id of ['speaker','speed']){
+ const field=el(id), saved=localStorage.getItem('leo.'+id)
+ if(saved && (id==='speed'||[...field.options].some(o=>o.value===saved)))field.value=saved
+ field.oninput=()=>{
+   localStorage.setItem('leo.'+id,field.value)
+   el('rate').textContent=Number(el('speed').value).toFixed(2)+'×'
+ }
+}
+el('speed').oninput()
+el('demo').onclick=()=>ask('',true)
+async function play(p,demo=false){
+ motion=p.motion
+ until=performance.now()+Math.max(1700,p.text.length*215)
+ state(demo?'试听中':'回答中')
+ if(demo||el('voice').checked){
+   const buf=await ctx.decodeAudioData(Uint8Array.from(atob(p.audio),c=>c.charCodeAt(0)).buffer)
+   source=ctx.createBufferSource();source.buffer=buf
+   meter=ctx.createAnalyser();meter.fftSize=512
+   source.connect(meter).connect(ctx.destination)
+   until=performance.now()+buf.duration*1000
+   source.start()
+ }
+ const end=until
+ setTimeout(()=>{if(end===until)state('值班中')},until-performance.now()+50)
+}
+async function ask(wav='',demo=false){
+ const q=el('question').value.trim()
+ if(!template||busy||recording||(!demo&&!q&&!wav))return
+ busy=true;el('demo').disabled=el('send').disabled=el('mic').disabled=true
+ state(demo?'合成中…':'思考中…');if(!demo)el('links').replaceChildren()
+ try{
+   await audioStart()
+   const prompt=structuredClone(template)
+   Object.assign(prompt[1].inputs,{question:wav?'':q,wav})
+   prompt[2].inputs.online=el('online').checked
+   Object.assign(prompt[3].inputs,{persona:el('persona').value,model:el('model').value,history:JSON.stringify(turns.slice(-6))})
+   Object.assign(prompt[4].inputs,{speaker:el('speaker').value,speed:Number(el('speed').value)})
+   if(demo){
+     for(const key of Object.keys(prompt))if(key!=='4')delete prompt[key]
+     prompt[4].inputs.script=JSON.stringify({text:'今天辛苦啦，先休息一会儿吧。等你准备好了，我们再一起看看。',motion:'smile'})
+   }
+   const r=await fetch('/prompt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})})
+   if(!r.ok)throw Error('ComfyUI 未接受请求，请检查节点。')
+   const id=(await r.json()).prompt_id
+   for(let i=0;i<600;i++){
+     await new Promise(resolve=>setTimeout(resolve,500))
+     const row=(await (await fetch('/history/'+id)).json())[id]
+     if(!row)continue
+     const p=row.outputs?.[4]?.performance?.[0]
+     if(!p){
+       const node=row.status.messages.find(x=>x[0]==='execution_error')?.[1]?.node_id
+       throw Error(({1:'录音未识别，请重新录制。',2:'联网检索失败，请检查网络或关闭检索。',3:'本机模型未返回有效回答，请检查 Ollama。',4:'本机语音合成失败。'})[node]||'工作流执行失败。')
+     }
+     if(demo){await play(p,true);return}
+     turns.push({role:'user',content:p.question},{role:'assistant',content:p.text})
+     el('heard').textContent=p.question.slice(0,36)
+     el('answer').textContent=p.text
+     if(!wav&&q===el('question').value.trim())el('question').value=''
+     for(const x of p.sources){
+       if(!/^https?:\/\//i.test(x.url))continue
+       const a=document.createElement('a');a.href=x.url;a.textContent=x.title;a.target='_blank';a.rel='noreferrer';el('links').append(a)
+     }
+     if(prompt[2].inputs.online&&!p.sources.length)el('links').textContent='没有检索到资料'
+     await play(p);return
+   }
+   throw Error('等待超时，请检查队列。')
+ }catch(e){state('暂停');el('links').textContent=e.message}
+ finally{busy=false;el('demo').disabled=el('send').disabled=el('mic').disabled=false}
+}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();if(!recording)ask()}
+function toWav(a){
+ const b=new ArrayBuffer(44+2*a.length),v=new DataView(b)
+ const tag=(i,s)=>[...s].forEach((c,j)=>v.setUint8(i+j,c.charCodeAt(0)))
+ tag(0,'RIFF');tag(8,'WAVEfmt ');tag(36,'data')
+ for(const [k,n] of [[4,b.byteLength-8],[16,16],[24,16000],[28,32000],[40,a.length*2]])v.setUint32(k,n,true)
+ for(const [k,n] of [[20,1],[22,1],[32,2],[34,16]])v.setUint16(k,n,true)
+ a.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true))
+ let str=''
+ for(let i=0;i<b.byteLength;i+=8192)str+=String.fromCharCode(...new Uint8Array(b.slice(i,i+8192)))
+ return btoa(str)
+}
+el('mic').onclick=async()=>{
+ if(recording){recording.stop();return}
+ let stream
+ try{
+   await audioStart()
+   stream=await navigator.mediaDevices.getUserMedia({audio:true})
+   const rec=new MediaRecorder(stream),parts=[]
+   rec.ondataavailable=e=>parts.push(e.data)
+   rec.onstop=async()=>{
+     clearTimeout(timer);stream.getTracks().forEach(t=>t.stop());recording=null
+     el('mic').textContent='录音';el('send').disabled=false
+     try{
+       const buf=await ctx.decodeAudioData(await new Blob(parts).arrayBuffer())
+       const off=new OfflineAudioContext(1,Math.ceil(buf.duration*16000),16000)
+       const src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start()
+       await ask(toWav((await off.startRendering()).getChannelData(0)))
+     }catch{state('录音解码失败')}
+   }
+   rec.start();recording=rec;state('正在听…');el('mic').textContent='停止并发送';el('send').disabled=true
+   const timer=setTimeout(()=>{if(rec.state==='recording')rec.stop()},29000)
+ }catch{stream?.getTracks().forEach(t=>t.stop());state('麦克风不可用')}
+}
+</script></html>

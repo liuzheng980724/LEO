@@ -1,0 +1,221 @@
+{
+  "last_node_id": 5,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LEOListen",
+      "pos": [
+        60,
+        200
+      ],
+      "size": [
+        310,
+        240
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            1,
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LEOListen"
+      },
+      "widgets_values": [
+        "你好，请介绍一下自己。",
+        ""
+      ]
+    },
+    {
+      "id": 2,
+      "type": "LEOSearch",
+      "pos": [
+        415,
+        200
+      ],
+      "size": [
+        310,
+        240
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "query",
+          "type": "STRING",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LEOSearch"
+      },
+      "widgets_values": [
+        false
+      ]
+    },
+    {
+      "id": 3,
+      "type": "LEOAnswer",
+      "pos": [
+        770,
+        200
+      ],
+      "size": [
+        310,
+        240
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "question",
+          "type": "STRING",
+          "link": 2
+        },
+        {
+          "name": "sources",
+          "type": "STRING",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            4
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LEOAnswer"
+      },
+      "widgets_values": [
+        "gemma4:26b",
+        "俏皮、自信，先给实用建议，再轻轻调侃一句。",
+        "[]"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "LEOPerform",
+      "pos": [
+        1125,
+        200
+      ],
+      "size": [
+        310,
+        240
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "script",
+          "type": "STRING",
+          "link": 4
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "LEOPerform"
+      },
+      "widgets_values": [
+        "轻柔",
+        1.0
+      ]
+    },
+    {
+      "id": 5,
+      "type": "Preview3D",
+      "title": "尾鳥たん · 运动外套 3D",
+      "pos": [
+        60,
+        495
+      ],
+      "size": [
+        520,
+        560
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "bg_image",
+          "type": "IMAGE",
+          "link": null
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "Preview3D"
+      },
+      "widgets_values": [
+        "Tan-fitted.glb"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "STRING"
+    ],
+    [
+      2,
+      1,
+      0,
+      3,
+      0,
+      "STRING"
+    ],
+    [
+      3,
+      2,
+      0,
+      3,
+      1,
+      "STRING"
+    ],
+    [
+      4,
+      3,
+      0,
+      4,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

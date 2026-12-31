@@ -1,0 +1,16 @@
+.runtime/
+__pycache__/
+.DS_Store
+node_modules/
+.env
+.env.*
+*.zip
+*.wav
+*.safetensors
+*.onnx
+*.gguf
+*.bin
+/input/
+/output/
+/temp/
+/user/
